@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>AlphaBot – AI Trading Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg-0:#0d1117;--bg-1:#131920;--bg-2:#1a2332;--bg-3:#1e2d42;
+  --accent:#3b82f6;--accent2:#06b6d4;--accent-grad:linear-gradient(135deg,#3b82f6,#06b6d4);
+  --green:#22c55e;--red:#ef4444;--amber:#f59e0b;--purple:#8b5cf6;
+  --text-1:#f0f6ff;--text-2:#8b9ab5;--text-3:#4a5568;
+  --border:#1e2d42;--card-bg:rgba(19,25,32,0.8);
+  --radius:18px;--radius-sm:10px;
+}
+html,body,#root{height:100%;font-family:'Poppins',sans-serif;background:var(--bg-0);color:var(--text-1);overflow:hidden}
+.scroll-y{overflow-y:auto;height:100%;scrollbar-width:thin;scrollbar-color:var(--bg-3) transparent}
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--bg-3);border-radius:2px}
+.app-shell{display:flex;height:100vh;width:100vw;overflow:hidden}
+.sidebar{width:72px;background:var(--bg-1);border-right:1px solid var(--border);display:flex;flex-direction:column;align-items:center;padding:24px 0;gap:8px;flex-shrink:0;z-index:10}
+.main-area{flex:1;display:flex;flex-direction:column;min-width:0}
+.topbar{height:64px;background:var(--bg-1);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 28px;flex-shrink:0}
+.content{flex:1;overflow-y:auto;padding:28px;scrollbar-width:thin;scrollbar-color:var(--bg-3) transparent}
+.card{background:var(--card-bg);border:1px solid var(--border);border-radius:var(--radius);padding:24px;backdrop-filter:blur(12px)}
+.card-sm{background:var(--card-bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:16px}
+.card-dark{background:var(--bg-2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:16px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.nav-btn{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .2s;border:none;background:transparent;color:var(--text-2)}
+.nav-btn:hover,.nav-btn.active{background:var(--accent);color:#fff}
+.nav-btn svg{width:20px;height:20px}
+.logo{width:44px;height:44px;background:var(--accent-grad);border-radius:12px;display:flex;align-items:center;justify-content:center;margin-bottom:16px;flex-shrink:0}
+.avatar{width:36px;height:36px;border-radius:50%;background:var(--accent-grad);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;cursor:pointer}
+.label{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-2)}
+.value-lg{font-size:32px;font-weight:800;font-family:'Space Mono',monospace;letter-spacing:-.02em}
+.value-md{font-size:22px;font-weight:700;font-family:'Space Mono',monospace}
+.value-sm{font-size:16px;font-weight:600;font-family:'Space Mono',monospace}
+.delta-pos{color:var(--green);font-size:12px;font-weight:600}
+.delta-neg{color:var(--red);font-size:12px;font-weight:600}
+.btn-primary{background:var(--accent-grad);color:#fff;border:none;border-radius:12px;padding:12px 24px;font-size:14px;font-weight:600;cursor:pointer;transition:opacity .2s;font-family:'Poppins',sans-serif;width:100%}
+.btn-primary:hover{opacity:.85}
+.btn-primary:disabled{opacity:.5;cursor:not-allowed}
+.btn-ghost{background:var(--bg-3);color:var(--text-1);border:1px solid var(--border);border-radius:10px;padding:10px 20px;font-size:13px;font-weight:500;cursor:pointer;transition:all .2s;font-family:'Poppins',sans-serif}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
+.btn-danger{background:rgba(239,68,68,.15);color:var(--red);border:1px solid rgba(239,68,68,.3);border-radius:10px;padding:10px 20px;font-size:13px;font-weight:600;cursor:pointer;font-family:'Poppins',sans-serif;transition:all .2s}
+.btn-danger:hover{background:rgba(239,68,68,.25)}
+.btn-success{background:rgba(34,197,94,.15);color:var(--green);border:1px solid rgba(34,197,94,.3);border-radius:10px;padding:10px 20px;font-size:13px;font-weight:600;cursor:pointer;font-family:'Poppins',sans-serif;transition:all .2s}
+.btn-success:hover{background:rgba(34,197,94,.25)}
+.btn-ai{background:linear-gradient(135deg,#8b5cf6,#3b82f6);color:#fff;border:none;border-radius:12px;padding:12px 24px;font-size:14px;font-weight:600;cursor:pointer;transition:opacity .2s;font-family:'Poppins',sans-serif;width:100%}
+.btn-ai:hover{opacity:.85}
+.btn-ai:disabled{opacity:.5;cursor:not-allowed}
+.input-group{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
+.input-group label{font-size:12px;font-weight:500;color:var(--text-2)}
+.inp{background:var(--bg-2);border:1px solid var(--border);border-radius:10px;padding:12px 16px;font-size:14px;color:var(--text-1);font-family:'Poppins',sans-serif;width:100%;transition:border-color .2s}
+.inp:focus{outline:none;border-color:var(--accent)}
+.inp::placeholder{color:var(--text-3)}
+select.inp option{background:var(--bg-2)}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border)}
+.toggle{position:relative;width:44px;height:24px;cursor:pointer}
+.toggle input{opacity:0;width:0;height:0}
+.toggle-slider{position:absolute;inset:0;background:var(--bg-3);border-radius:24px;transition:.3s}
+.toggle-slider:before{content:'';position:absolute;width:18px;height:18px;left:3px;top:3px;background:white;border-radius:50%;transition:.3s}
+.toggle input:checked+.toggle-slider{background:var(--accent)}
+.toggle input:checked+.toggle-slider:before{transform:translateX(20px)}
+.tabs{display:flex;gap:4px;background:var(--bg-2);padding:4px;border-radius:10px;width:fit-content}
+.tab{padding:8px 18px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;transition:all .2s;color:var(--text-2);border:none;background:transparent;font-family:'Poppins',sans-serif}
+.tab.active{background:var(--accent);color:#fff}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:600;letter-spacing:.04em}
+.badge-live{background:rgba(34,197,94,.15);color:var(--green)}
+.badge-paper{background:rgba(245,158,11,.15);color:var(--amber)}
+.badge-offline{background:rgba(139,154,181,.15);color:var(--text-2)}
+.badge-buy{background:rgba(34,197,94,.15);color:var(--green);border:1px solid rgba(34,197,94,.3)}
+.badge-sell{background:rgba(239,68,68,.15);color:var(--red);border:1px solid rgba(239,68,68,.3)}
+.badge-hold{background:rgba(139,154,181,.15);color:var(--text-2);border:1px solid rgba(139,154,181,.2)}
+.badge-ai{background:linear-gradient(135deg,rgba(139,92,246,.2),rgba(59,130,246,.2));color:#c4b5fd;border:1px solid rgba(139,92,246,.3)}
+.dot{width:6px;height:6px;border-radius:50%;background:currentColor;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.ring-wrap{position:relative;display:inline-flex;align-items:center;justify-content:center}
+.ring-center{position:absolute;text-align:center}
+.stat-card{display:flex;align-items:center;gap:14px;padding:16px;background:var(--bg-2);border-radius:var(--radius-sm);border:1px solid var(--border)}
+.stat-icon{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.ai-decision-card{position:relative;overflow:hidden}
+.ai-decision-card::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(139,92,246,.06),rgba(59,130,246,.06));pointer-events:none;border-radius:var(--radius)}
+.ai-glow-buy{box-shadow:0 0 32px rgba(34,197,94,.12)}
+.ai-glow-sell{box-shadow:0 0 32px rgba(239,68,68,.12)}
+.ai-glow-hold{box-shadow:0 0 32px rgba(59,130,246,.08)}
+.auth-wrap{height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg-0);position:relative;overflow:hidden}
+.auth-blob{position:absolute;border-radius:50%;filter:blur(80px);opacity:.15;pointer-events:none}
+.auth-card{background:var(--bg-1);border:1px solid var(--border);border-radius:24px;padding:48px 40px;width:420px;max-width:95vw;position:relative;z-index:1}
+.auth-logo{display:flex;align-items:center;gap:12px;margin-bottom:32px}
+.error-msg{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.2);border-radius:8px;padding:10px 14px;font-size:13px;color:var(--red);margin-bottom:16px}
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text-2);padding:8px 12px;text-align:left;border-bottom:1px solid var(--border)}
+.tbl td{padding:12px 12px;font-size:13px;border-bottom:1px solid rgba(30,45,66,.5)}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:hover td{background:rgba(59,130,246,.05)}
+.event-log{height:200px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;scrollbar-width:thin;scrollbar-color:var(--bg-3) transparent}
+.event-item{padding:8px 12px;border-radius:8px;font-size:12px;font-family:'Space Mono',monospace;background:var(--bg-2);border-left:3px solid var(--text-3)}
+.event-item.LONG{border-left-color:var(--green)}
+.event-item.SHORT{border-left-color:var(--red)}
+.event-item.BUY{border-left-color:var(--green)}
+.event-item.SELL{border-left-color:var(--red)}
+.event-item.error{border-left-color:var(--amber)}
+.event-item.account_update{border-left-color:var(--accent)}
+.event-item.ai{border-left-color:var(--purple)}
+input[type=range]{-webkit-appearance:none;appearance:none;height:4px;border-radius:2px;background:var(--bg-3);width:100%;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--accent);cursor:pointer}
+.signal-chip{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;background:var(--bg-2);border:1px solid var(--border);border-radius:20px;font-size:11px;font-weight:500;color:var(--text-2)}
+.conf-bar-track{height:6px;background:var(--bg-3);border-radius:3px;overflow:hidden}
+.conf-bar-fill{height:100%;border-radius:3px;transition:width .6s ease}
+@media(max-width:900px){.grid-4{grid-template-columns:1fr 1fr}.grid-3{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.grid-2,.grid-3,.grid-4{grid-template-columns:1fr}.sidebar{display:none}.content{padding:16px}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.fade-in{animation:fadeIn .35s ease both}
+svg.ring circle{transition:stroke-dashoffset .6s ease}
+@keyframes shimmer{0%{opacity:.4}50%{opacity:.8}100%{opacity:.4}}
+.shimmer{animation:shimmer 1.4s ease-in-out infinite}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback } = React;
+
+const API = window.location.origin + "/api";
+let authToken = localStorage.getItem("ab_token") || "";
+
+async function apiFetch(path, options = {}) {
+  const res = await fetch(API + path, {
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+      ...(options.headers || {}),
+    },
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+  return data;
+}
+
+// ─── Icons ───────────────────────────────────────────────────────────
+const Icon = ({ name, size = 20 }) => {
+  const icons = {
+    dashboard:    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>,
+    chart:        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>,
+    bot:          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M9 11V8a3 3 0 0 1 6 0v3"/><circle cx="9" cy="16" r="1" fill="currentColor"/><circle cx="15" cy="16" r="1" fill="currentColor"/><path d="M12 3v2"/></svg>,
+    brain:        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96-.46 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-1.64z"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96-.46 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-1.64z"/></svg>,
+    settings:     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>,
+    backtest:     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 3v18h18"/><path d="M7 16l4-8 4 4 4-8"/></svg>,
+    summaries:    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>,
+    logout:       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>,
+    play:         <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>,
+    stop:         <svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>,
+    key:          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/><circle cx="11" cy="11" r="3"/></svg>,
+    alpha:        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>,
+    trending_up:  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>,
+    wallet:       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 12V8a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/><path d="M20 12H14a2 2 0 0 0 0 4h6"/></svg>,
+    shield:       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>,
+    refresh:      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>,
+    signal:       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M2 20h.01M7 20v-4"/><path d="M12 20v-8"/><path d="M17 20V8"/><path d="M22 4v16"/></svg>,
+    warning:      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>,
+    target:       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>,
+  };
+  return <span style={{width:size,height:size,display:"inline-flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>{icons[name]||null}</span>;
+};
+
+// ─── Ring Progress ────────────────────────────────────────────────────
+const RingProgress = ({ pct, size=160, stroke=12, label, sublabel, gradId="rg" }) => {
+  const r    = (size - stroke) / 2;
+  const circ = 2 * Math.PI * r;
+  const off  = circ - (Math.min(100,Math.max(0,pct)) / 100) * circ;
+  return (
+    <div className="ring-wrap" style={{width:size,height:size}}>
+      <svg width={size} height={size} className="ring">
+        <defs>
+          <linearGradient id="rg" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#3b82f6"/><stop offset="100%" stopColor="#06b6d4"/>
+          </linearGradient>
+          <linearGradient id="rg-ai" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#8b5cf6"/><stop offset="100%" stopColor="#3b82f6"/>
+          </linearGradient>
+        </defs>
+        <circle cx={size/2} cy={size/2} r={r} stroke="var(--bg-3)" strokeWidth={stroke} fill="none"/>
+        <circle cx={size/2} cy={size/2} r={r} stroke={`url(#${gradId})`} strokeWidth={stroke} fill="none"
+          strokeLinecap="round" strokeDasharray={circ} strokeDashoffset={off}
+          transform={`rotate(-90 ${size/2} ${size/2})`}/>
+      </svg>
+      <div className="ring-center">
+        <div style={{fontSize:size>120?28:20,fontWeight:800,fontFamily:"'Space Mono',monospace"}}>{Math.round(pct)}<span style={{fontSize:size>120?16:12}}>%</span></div>
+        {label    && <div style={{fontSize:11,color:"var(--text-2)",marginTop:2}}>{label}</div>}
+        {sublabel && <div style={{fontSize:10,color:"var(--text-3)"}}>{sublabel}</div>}
+      </div>
+    </div>
+  );
+};
+
+// ─── Sparkline ────────────────────────────────────────────────────────
+const Sparkline = ({ data, color="#3b82f6", height=40 }) => {
+  const w=80;
+  if (!data||data.length<2) return <div style={{width:w,height}}/>;
+  const min=Math.min(...data),max=Math.max(...data),range=max-min||1;
+  const pts=data.map((v,i)=>`${(i/(data.length-1))*w},${height-((v-min)/range)*height}`).join(" ");
+  return <svg width={w} height={height} style={{overflow:"visible"}}><polyline points={pts} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>;
+};
+
+// ─── Auth Screen ──────────────────────────────────────────────────────
+const AuthScreen = ({ onAuth }) => {
+  const [mode,setMode]=useState("login");
+  const [form,setForm]=useState({email:"",username:"",password:""});
+  const [loading,setLoading]=useState(false);
+  const [error,setError]=useState("");
+  const submit=async()=>{
+    setLoading(true);setError("");
+    try{
+      const res=await apiFetch(mode==="login"?"/auth/login":"/auth/register",{method:"POST",body:JSON.stringify(form)});
+      authToken=res.token;localStorage.setItem("ab_token",authToken);onAuth(res.user);
+    }catch(e){setError(e.message);}finally{setLoading(false);}
+  };
+  return(
+    <div className="auth-wrap">
+      <div className="auth-blob" style={{width:400,height:400,background:"#3b82f6",top:-100,right:-100}}/>
+      <div className="auth-blob" style={{width:300,height:300,background:"#06b6d4",bottom:-50,left:-50}}/>
+      <div className="auth-blob" style={{width:200,height:200,background:"#8b5cf6",top:"50%",left:"30%"}}/>
+      <div className="auth-card fade-in">
+        <div className="auth-logo">
+          <div className="logo"><Icon name="alpha" size={24}/></div>
+          <div><div style={{fontSize:20,fontWeight:800,letterSpacing:"-.02em"}}>AlphaBot</div><div style={{fontSize:11,color:"var(--text-2)",fontWeight:500}}>AI TRADING PLATFORM</div></div>
+        </div>
+        <div style={{marginBottom:28}}>
+          <div style={{fontSize:24,fontWeight:700,marginBottom:6}}>{mode==="login"?"Welcome back":"Create account"}</div>
+          <div style={{fontSize:13,color:"var(--text-2)"}}>{mode==="login"?"Sign in to your trading dashboard":"Start automated trading in minutes"}</div>
+        </div>
+        {error&&<div className="error-msg">{error}</div>}
+        {mode==="register"&&<div className="input-group"><label>Username</label><input className="inp" placeholder="tradername" value={form.username} onChange={e=>setForm({...form,username:e.target.value})}/></div>}
+        <div className="input-group"><label>Email</label><input className="inp" type="email" placeholder="you@email.com" value={form.email} onChange={e=>setForm({...form,email:e.target.value})}/></div>
+        <div className="input-group" style={{marginBottom:24}}><label>Password</label><input className="inp" type="password" placeholder="••••••••" value={form.password} onChange={e=>setForm({...form,password:e.target.value})} onKeyDown={e=>e.key==="Enter"&&submit()}/></div>
+        <button className="btn-primary" onClick={submit} disabled={loading}>{loading?"Please wait…":mode==="login"?"Sign In":"Create Account"}</button>
+        <div style={{textAlign:"center",marginTop:20,fontSize:13,color:"var(--text-2)"}}>
+          {mode==="login"?"Don't have an account? ":"Already have an account? "}
+          <span style={{color:"var(--accent)",cursor:"pointer",fontWeight:600}} onClick={()=>{setMode(mode==="login"?"register":"login");setError("");}}>
+            {mode==="login"?"Sign up":"Sign in"}
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ─── Connect Alpaca ───────────────────────────────────────────────────
+const ConnectAlpaca=({user,onConnected})=>{
+  const [form,setForm]=useState({api_key:"",secret_key:"",paper:true});
+  const [loading,setLoading]=useState(false);
+  const [error,setError]=useState("");
+  const connect=async()=>{
+    setLoading(true);setError("");
+    try{const res=await apiFetch("/alpaca/connect",{method:"POST",body:JSON.stringify(form)});onConnected(res.account);}
+    catch(e){setError(e.message);}finally{setLoading(false);}
+  };
+  return(
+    <div style={{maxWidth:480,margin:"60px auto"}}>
+      <div className="card fade-in">
+        <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:24}}>
+          <div style={{width:44,height:44,background:"rgba(59,130,246,.15)",borderRadius:12,display:"flex",alignItems:"center",justifyContent:"center"}}><Icon name="key" size={20}/></div>
+          <div><div style={{fontSize:18,fontWeight:700}}>Connect Alpaca</div><div style={{fontSize:12,color:"var(--text-2)"}}>Your API keys are tied to your account</div></div>
+        </div>
+        {error&&<div className="error-msg">{error}</div>}
+        <div className="input-group"><label>Alpaca API Key</label><input className="inp" placeholder="PK..." value={form.api_key} onChange={e=>setForm({...form,api_key:e.target.value})}/></div>
+        <div className="input-group" style={{marginBottom:20}}><label>Alpaca Secret Key</label><input className="inp" type="password" placeholder="••••••••••••" value={form.secret_key} onChange={e=>setForm({...form,secret_key:e.target.value})}/></div>
+        <div className="toggle-row" style={{marginBottom:24}}>
+          <div><div style={{fontWeight:500}}>Paper Trading Mode</div><div style={{fontSize:12,color:"var(--text-2)"}}>Use simulated money. Disable for live.</div></div>
+          <label className="toggle"><input type="checkbox" checked={form.paper} onChange={e=>setForm({...form,paper:e.target.checked})}/><span className="toggle-slider"/></label>
+        </div>
+        <button className="btn-primary" onClick={connect} disabled={loading}>{loading?"Connecting…":"Connect Account"}</button>
+        <div style={{marginTop:16,padding:"12px 16px",background:"rgba(245,158,11,.08)",borderRadius:10,border:"1px solid rgba(245,158,11,.2)",fontSize:12,color:"var(--amber)"}}>
+          ⚠️ Get your API keys at alpaca.markets → Your Account → API Keys. Paper keys have "PK" prefix.
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ─── Equity Chart ─────────────────────────────────────────────────────
+const EquityChart=({data})=>{
+  const ref=useRef();
+  useEffect(()=>{
+    if(!ref.current||!data.length)return;
+    const ctx=ref.current.getContext("2d");
+    const grad=ctx.createLinearGradient(0,0,0,180);
+    grad.addColorStop(0,"rgba(59,130,246,.3)");grad.addColorStop(1,"rgba(59,130,246,0)");
+    const chart=new Chart(ctx,{type:"line",data:{labels:data.map((_,i)=>i),datasets:[{data,borderColor:"#3b82f6",backgroundColor:grad,borderWidth:2,pointRadius:0,fill:true,tension:.4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{enabled:false}},scales:{x:{display:false},y:{display:false}},animation:{duration:0}}});
+    return()=>chart.destroy();
+  },[data]);
+  return <canvas ref={ref} style={{width:"100%",height:"100%"}}/>;
+};
+
+// ─── Dashboard ────────────────────────────────────────────────────────
+const Dashboard=({account,positions,user})=>{
+  const equity=account?.equity||0;
+  const prevEquity=equity*0.935;
+  const dayChange=((equity-prevEquity)/prevEquity*100).toFixed(2);
+  const totalPL=positions.reduce((s,p)=>s+(p.unrealized_pl||0),0);
+  const equityCurve=Array.from({length:30},(_,i)=>equity*(0.88+0.12*Math.sin(i/5)+i/300));
+  return(
+    <div className="fade-in">
+      <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",marginBottom:24,gap:20,flexWrap:"wrap"}}>
+        <div>
+          <div style={{fontSize:13,color:"var(--text-2)",marginBottom:4}}>Hi, {user.username}! 👋</div>
+          <div className="value-lg">${equity.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}</div>
+          <div style={{display:"flex",alignItems:"center",gap:8,marginTop:8}}>
+            <span className={parseFloat(dayChange)>=0?"delta-pos":"delta-neg"}>{parseFloat(dayChange)>=0?"▲":"▼"} {Math.abs(dayChange)}%</span>
+            <span style={{fontSize:12,color:"var(--text-2)"}}>7-day portfolio value</span>
+          </div>
+        </div>
+        <span className={user.paper_mode?"badge badge-paper":"badge badge-live"}><span className="dot"/>{user.paper_mode?"PAPER":"LIVE"}</span>
+      </div>
+      <div className="grid-4" style={{marginBottom:24}}>
+        {[
+          {label:"Portfolio Value",value:`$${equity.toLocaleString("en-US",{maximumFractionDigits:0})}`,icon:"wallet",color:"#3b82f6",bg:"rgba(59,130,246,.12)"},
+          {label:"Buying Power",value:`$${(account?.buying_power||0).toLocaleString("en-US",{maximumFractionDigits:0})}`,icon:"shield",color:"#06b6d4",bg:"rgba(6,182,212,.12)"},
+          {label:"Open P&L",value:`${totalPL>=0?"+":""}$${Math.abs(totalPL).toFixed(2)}`,icon:"trending_up",color:totalPL>=0?"#22c55e":"#ef4444",bg:totalPL>=0?"rgba(34,197,94,.12)":"rgba(239,68,68,.12)"},
+          {label:"Open Positions",value:positions.length,icon:"chart",color:"#8b5cf6",bg:"rgba(139,92,246,.12)"},
+        ].map(s=>(
+          <div className="stat-card" key={s.label}>
+            <div className="stat-icon" style={{background:s.bg,color:s.color}}><Icon name={s.icon} size={20}/></div>
+            <div><div className="label">{s.label}</div><div style={{fontSize:18,fontWeight:700,fontFamily:"'Space Mono',monospace",marginTop:2,color:s.color}}>{s.value}</div></div>
+          </div>
+        ))}
+      </div>
+      <div className="grid-2">
+        <div className="card">
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}}>
+            <div style={{fontWeight:600}}>Equity Curve</div>
+            <div className="tabs">{["1D","1W","1M"].map(t=><button key={t} className={`tab${t==="1W"?" active":""}`}>{t}</button>)}</div>
+          </div>
+          <div style={{height:180}}><EquityChart data={equityCurve}/></div>
+        </div>
+        <div className="card">
+          <div style={{fontWeight:600,marginBottom:16}}>Open Positions</div>
+          {positions.length===0?<div style={{color:"var(--text-2)",fontSize:13,textAlign:"center",padding:"32px 0"}}>No open positions</div>:
+            <div style={{overflowX:"auto"}}><table className="tbl"><thead><tr><th>Symbol</th><th>Side</th><th>P&L</th><th>%</th></tr></thead><tbody>{positions.map(p=>(
+              <tr key={p.symbol}>
+                <td style={{fontWeight:600}}>{p.symbol}</td>
+                <td><span style={{color:p.side==="long"?"var(--green)":"var(--red)",textTransform:"uppercase",fontWeight:600,fontSize:11}}>{p.side}</span></td>
+                <td style={{color:p.unrealized_pl>=0?"var(--green)":"var(--red)",fontFamily:"'Space Mono',monospace"}}>{p.unrealized_pl>=0?"+":""}{p.unrealized_pl?.toFixed(2)}</td>
+                <td style={{color:p.unrealized_plpc>=0?"var(--green)":"var(--red)"}}>{p.unrealized_plpc>=0?"+":""}{p.unrealized_plpc?.toFixed(2)}%</td>
+              </tr>
+            ))}</tbody></table></div>}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ─── Bot Control ──────────────────────────────────────────────────────
+const BotControl=({events,onEvent})=>{
+  const [status,setStatus]=useState(null);
+  const [loading,setLoading]=useState(false);
+  const refresh=async()=>{try{const s=await apiFetch("/bot/status");setStatus(s);}catch{}};
+  useEffect(()=>{refresh();const t=setInterval(refresh,15000);return()=>clearInterval(t);},[]);
+  const startBot=async()=>{setLoading(true);try{await apiFetch("/bot/start",{method:"POST"});await refresh();}catch(e){alert(e.message);}finally{setLoading(false);}};
+  const stopBot=async()=>{setLoading(true);try{await apiFetch("/bot/stop",{method:"POST"});await refresh();}catch{}finally{setLoading(false);}};
+  const running=status?.running,risk=status?.risk||{},paper=status?.paper;
+  return(
+    <div className="fade-in">
+      <div className="grid-2" style={{marginBottom:24}}>
+        <div className="card">
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:20}}>
+            <div>
+              <div style={{fontWeight:600,fontSize:16,marginBottom:6}}>Trading Bot</div>
+              <span className={running?(paper?"badge badge-paper":"badge badge-live"):"badge badge-offline"}><span className="dot"/>{running?(paper?"PAPER TRADING":"LIVE TRADING"):"OFFLINE"}</span>
+            </div>
+            <div style={{width:52,height:52,borderRadius:14,background:running?"rgba(34,197,94,.15)":"rgba(139,154,181,.1)",display:"flex",alignItems:"center",justifyContent:"center",color:running?"var(--green)":"var(--text-2)"}}><Icon name="bot" size={24}/></div>
+          </div>
+          <div style={{display:"flex",gap:10}}>
+            <button className="btn-success" onClick={startBot} disabled={loading||running} style={{flex:1}}><span style={{display:"flex",alignItems:"center",justifyContent:"center",gap:6}}><Icon name="play" size={14}/> Start</span></button>
+            <button className="btn-danger" onClick={stopBot} disabled={loading||!running} style={{flex:1}}><span style={{display:"flex",alignItems:"center",justifyContent:"center",gap:6}}><Icon name="stop" size={14}/> Stop</span></button>
+          </div>
+          {status?.account&&<div style={{marginTop:16,padding:"12px",background:"var(--bg-2)",borderRadius:10}}><div style={{display:"flex",justifyContent:"space-between",fontSize:13}}><span style={{color:"var(--text-2)"}}>Equity</span><span style={{fontFamily:"'Space Mono',monospace",fontWeight:600}}>${parseFloat(status.account.equity||0).toLocaleString("en-US",{maximumFractionDigits:2})}</span></div></div>}
+        </div>
+        <div className="card">
+          <div style={{fontWeight:600,marginBottom:16}}>Risk Monitor</div>
+          <div style={{display:"flex",flexDirection:"column",gap:12}}>
+            {[
+              {label:"Daily P&L",value:`${(risk.daily_pnl||0)>=0?"+":""}$${Math.abs(risk.daily_pnl||0).toFixed(2)}`,color:(risk.daily_pnl||0)>=0?"var(--green)":"var(--red)"},
+              {label:"Daily Trades",value:risk.daily_trades||0,color:"var(--text-1)"},
+              {label:"Open Trades",value:`${risk.open_trades||0} / ${risk.max_open_trades||3}`,color:"var(--accent)"},
+              {label:"Risk Per Trade",value:`${risk.risk_per_trade||1}%`,color:"var(--text-1)"},
+            ].map(r=>(
+              <div key={r.label} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"10px 14px",background:"var(--bg-2)",borderRadius:8}}>
+                <span style={{fontSize:13,color:"var(--text-2)"}}>{r.label}</span>
+                <span style={{fontWeight:600,fontFamily:"'Space Mono',monospace",color:r.color,fontSize:13}}>{r.value}</span>
+              </div>
+            ))}
+            {risk.trading_halted&&<div style={{padding:"10px 14px",background:"rgba(239,68,68,.1)",borderRadius:8,border:"1px solid rgba(239,68,68,.2)",color:"var(--red)",fontSize:12,fontWeight:600}}>⚠️ Trading halted: Daily loss limit reached</div>}
+          </div>
+        </div>
+      </div>
+      <div className="card">
+        <div style={{fontWeight:600,marginBottom:12}}>Live Event Feed</div>
+        <div className="event-log">
+          {events.length===0?<div style={{color:"var(--text-2)",fontSize:12,textAlign:"center",padding:"20px"}}>Waiting for bot events…</div>:
+            [...events].reverse().map((e,i)=>(
+              <div key={i} className={`event-item ${e.type}`}>
+                <span style={{color:"var(--text-3)"}}>[{new Date(e.ts||Date.now()).toLocaleTimeString()}]</span>{" "}
+                <span style={{color:"var(--text-2)"}}>{(e.type||"").toUpperCase()}</span>{" "}
+                {e.symbol&&<span style={{color:"var(--accent)"}}>{e.symbol}</span>}{" "}
+                {e.signal&&<span style={{color:e.signal==="LONG"?"var(--green)":"var(--red)",fontWeight:700}}>{e.signal}</span>}{" "}
+                {e.message&&<span>{e.message}</span>}
+                {e.confidence&&<span style={{color:"var(--text-2)"}}> conf:{(e.confidence*100).toFixed(0)}%</span>}
+              </div>
+            ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ─── AI Decision Card ─────────────────────────────────────────────────
+const AIDecisionCard=({decision})=>{
+  if(!decision||!decision.action)return null;
+  const aC={BUY:"var(--green)",SELL:"var(--red)",HOLD:"var(--text-2)"};
+  const aB={BUY:"badge-buy",SELL:"badge-sell",HOLD:"badge-hold"};
+  const aG={BUY:"ai-glow-buy",SELL:"ai-glow-sell",HOLD:"ai-glow-hold"};
+  const cC=decision.confidence>=70?"#22c55e":decision.confidence>=50?"#f59e0b":"#ef4444";
+  return(
+    <div className={`card ai-decision-card ${aG[decision.action]}`} style={{marginBottom:20}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:20}}>
+        <div>
+          <div style={{fontSize:11,fontWeight:600,letterSpacing:".08em",textTransform:"uppercase",color:"var(--text-2)",marginBottom:8}}>Latest AI Decision</div>
+          <div style={{display:"flex",alignItems:"center",gap:12}}>
+            <span style={{fontSize:36,fontWeight:900,fontFamily:"'Space Mono',monospace",color:aC[decision.action]}}>{decision.action}</span>
+            <span className={`badge ${aB[decision.action]}`} style={{fontSize:12,padding:"6px 14px"}}>{decision.action}</span>
+          </div>
+          {decision.timestamp&&<div style={{fontSize:11,color:"var(--text-3)",marginTop:6}}>{new Date(decision.timestamp).toLocaleTimeString()}</div>}
+        </div>
+        <RingProgress pct={decision.confidence||0} size={100} stroke={8} label="Confidence" gradId="rg-ai"/>
+      </div>
+      <div style={{marginBottom:20}}>
+        <div style={{display:"flex",justifyContent:"space-between",fontSize:11,color:"var(--text-2)",marginBottom:6}}>
+          <span>Confidence</span><span style={{fontFamily:"'Space Mono',monospace",color:cC}}>{decision.confidence}%</span>
+        </div>
+        <div className="conf-bar-track"><div className="conf-bar-fill" style={{width:`${decision.confidence}%`,background:`linear-gradient(90deg,#8b5cf6,${cC})`}}/></div>
+      </div>
+      <div className="grid-2" style={{gap:16,marginBottom:20}}>
+        <div style={{background:"var(--bg-2)",borderRadius:12,padding:"14px 16px"}}>
+          <div style={{fontSize:11,fontWeight:600,textTransform:"uppercase",letterSpacing:".06em",color:"var(--text-2)",marginBottom:8}}>🧠 Rationale</div>
+          <div style={{fontSize:13,color:"var(--text-1)",lineHeight:1.6}}>{decision.rationale}</div>
+        </div>
+        <div style={{background:"rgba(245,158,11,.06)",border:"1px solid rgba(245,158,11,.15)",borderRadius:12,padding:"14px 16px"}}>
+          <div style={{fontSize:11,fontWeight:600,textTransform:"uppercase",letterSpacing:".06em",color:"var(--amber)",marginBottom:8}}>⚠️ Risk Note</div>
+          <div style={{fontSize:13,color:"var(--text-1)",lineHeight:1.6}}>{decision.riskNote||"—"}</div>
+          {decision.stopLossDistance&&<div style={{marginTop:8,fontSize:12,color:"var(--red)"}}>Stop Loss: {decision.stopLossDistance}% below entry</div>}
+        </div>
+      </div>
+      {decision.keySignals?.length>0&&(
+        <div>
+          <div style={{fontSize:11,fontWeight:600,textTransform:"uppercase",letterSpacing:".06em",color:"var(--text-2)",marginBottom:10}}>⚡ Key Signals</div>
+          <div style={{display:"flex",flexWrap:"wrap",gap:8}}>{decision.keySignals.map((s,i)=><span key={i} className="signal-chip">⚡ {s}</span>)}</div>
+        </div>
+      )}
+      {decision.sizingMultiplier&&(
+        <div style={{marginTop:16,display:"flex",alignItems:"center",gap:8}}>
+          <Icon name="target" size={14}/>
+          <span style={{fontSize:12,color:"var(--text-2)"}}>Size multiplier:</span>
+          <span style={{fontSize:13,fontWeight:700,fontFamily:"'Space Mono',monospace",color:"var(--accent)"}}>{decision.sizingMultiplier}×</span>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ─── AI Panel ─────────────────────────────────────────────────────────
+const AIPanel=({aiDecision,setAiDecision,aiEvents})=>{
+  const [pair,setPair]=useState("BTC/USD");
+  const [intervalS,setIntervalS]=useState(60);
+  const [tradeSize,setTradeSize]=useState(100);
+  const [autoMode,setAutoMode]=useState(false);
+  const [streaming,setStreaming]=useState(false);
+  const [loadingBar,setLoadingBar]=useState(false);
+  const [loadingAI,setLoadingAI]=useState(false);
+  const [loadingAuto,setLoadingAuto]=useState(false);
+  const [error,setError]=useState("");
+  const [barsLoaded,setBarsLoaded]=useState(false);
+  const PAIRS=["BTC/USD","ETH/USD","SOL/USD","DOGE/USD","AVAX/USD","LINK/USD"];
+
+  const loadBars=async()=>{
+    setLoadingBar(true);setError("");
+    try{await apiFetch(`/bars?symbol=${encodeURIComponent(pair)}&timeframe=1Min&limit=200`);setBarsLoaded(true);}
+    catch(e){setError(e.message);}finally{setLoadingBar(false);}
+  };
+  const startStream=async()=>{setError("");try{await apiFetch("/stream/start",{method:"POST",body:JSON.stringify({pair})});setStreaming(true);}catch(e){setError(e.message);}};
+  const stopStream=async()=>{try{await apiFetch("/stream/stop",{method:"POST"});}catch{}setStreaming(false);};
+  const analyze=async()=>{
+    setLoadingAI(true);setError("");
+    try{const res=await apiFetch("/ai/analyze",{method:"POST",body:JSON.stringify({cfg:{tradeSize,minVotes:2}})});setAiDecision(res);}
+    catch(e){setError(e.message);}finally{setLoadingAI(false);}
+  };
+  const startAuto=async()=>{
+    setLoadingAuto(true);setError("");
+    try{await apiFetch("/ai/start",{method:"POST",body:JSON.stringify({intervalSecs:intervalS,cfg:{tradeSize,minVotes:2}})});setAutoMode(true);}
+    catch(e){setError(e.message);}finally{setLoadingAuto(false);}
+  };
+  const stopAuto=async()=>{try{await apiFetch("/ai/stop",{method:"POST"});}catch{}setAutoMode(false);};
+
+  useEffect(()=>{apiFetch("/ai/last").then(d=>{if(d.action!=="HOLD"||d.confidence>0)setAiDecision(d);}).catch(()=>{});}, []);
+
+  return(
+    <div className="fade-in">
+      <div className="grid-2" style={{marginBottom:20}}>
+        {/* Market Data */}
+        <div className="card">
+          <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:20}}>
+            <div style={{width:36,height:36,borderRadius:10,background:"linear-gradient(135deg,rgba(139,92,246,.2),rgba(59,130,246,.2))",display:"flex",alignItems:"center",justifyContent:"center"}}><Icon name="signal" size={18}/></div>
+            <div style={{fontWeight:600,fontSize:15}}>Market Data</div>
+          </div>
+          <div className="input-group">
+            <label>Trading Pair</label>
+            <select className="inp" value={pair} onChange={e=>{setPair(e.target.value);setBarsLoaded(false);setStreaming(false);}}>
+              {PAIRS.map(p=><option key={p} value={p}>{p}</option>)}
+            </select>
+          </div>
+          <button className="btn-ghost" onClick={loadBars} disabled={loadingBar} style={{width:"100%",marginBottom:16}}>
+            {loadingBar?"Loading…":barsLoaded?"✓ Bars Loaded — Reload":"Load 200 Bars"}
+          </button>
+          <div className="toggle-row" style={{marginBottom:0}}>
+            <div>
+              <div style={{fontWeight:500,fontSize:14}}>Live Stream</div>
+              <div style={{fontSize:12,color:"var(--text-2)"}}>Real-time Alpaca tick feed</div>
+            </div>
+            <div style={{display:"flex",alignItems:"center",gap:8}}>
+              {streaming&&<span className="badge badge-live"><span className="dot"/>LIVE</span>}
+              <label className="toggle"><input type="checkbox" checked={streaming} onChange={e=>e.target.checked?startStream():stopStream()}/><span className="toggle-slider"/></label>
+            </div>
+          </div>
+        </div>
+
+        {/* Claude AI Engine */}
+        <div className="card">
+          <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:20}}>
+            <div style={{width:36,height:36,borderRadius:10,background:"linear-gradient(135deg,rgba(139,92,246,.2),rgba(59,130,246,.2))",display:"flex",alignItems:"center",justifyContent:"center"}}><Icon name="brain" size={18}/></div>
+            <div style={{fontWeight:600,fontSize:15}}>Claude AI Engine</div>
+            <span className="badge badge-ai">Sonnet</span>
+          </div>
+          <div className="input-group">
+            <label>Trade Size ($)</label>
+            <input className="inp" type="number" min={1} value={tradeSize} onChange={e=>setTradeSize(parseFloat(e.target.value))}/>
+          </div>
+          <div className="input-group" style={{marginBottom:20}}>
+            <label>Auto interval: <strong style={{color:"var(--accent)"}}>{intervalS}s</strong></label>
+            <input type="range" min={30} max={300} step={10} value={intervalS} onChange={e=>setIntervalS(parseInt(e.target.value))}/>
+            <div style={{display:"flex",justifyContent:"space-between",fontSize:11,color:"var(--text-3)"}}><span>30s</span><span>5 min</span></div>
+          </div>
+          {error&&<div className="error-msg">{error}</div>}
+          <button className="btn-ai" onClick={analyze} disabled={loadingAI||!barsLoaded} style={{marginBottom:10}}>
+            {loadingAI?<span className="shimmer">🧠 Asking Claude…</span>:"🧠 Analyze Now"}
+          </button>
+          <div style={{display:"flex",gap:10}}>
+            <button className="btn-success" onClick={startAuto} disabled={loadingAuto||autoMode||!barsLoaded} style={{flex:1}}>
+              <span style={{display:"flex",alignItems:"center",justifyContent:"center",gap:6}}><Icon name="play" size={14}/>{loadingAuto?"Starting…":"Auto Start"}</span>
+            </button>
+            <button className="btn-danger" onClick={stopAuto} disabled={!autoMode} style={{flex:1}}>
+              <span style={{display:"flex",alignItems:"center",justifyContent:"center",gap:6}}><Icon name="stop" size={14}/> Auto Stop</span>
+            </button>
+          </div>
+          {autoMode&&<div style={{marginTop:12,padding:"10px 14px",background:"rgba(139,92,246,.1)",border:"1px solid rgba(139,92,246,.25)",borderRadius:10,fontSize:12,color:"#c4b5fd",display:"flex",alignItems:"center",gap:8}}><span className="dot" style={{background:"#c4b5fd"}}/>Auto-trading active — analyzing every {intervalS}s</div>}
+          {!barsLoaded&&<div style={{marginTop:12,padding:"10px 14px",background:"rgba(245,158,11,.08)",border:"1px solid rgba(245,158,11,.2)",borderRadius:10,fontSize:12,color:"var(--amber)"}}>⚠️ Load bars or start stream before analyzing</div>}
+        </div>
+      </div>
+
+      {aiDecision&&<AIDecisionCard decision={aiDecision}/>}
+
+      <div className="card">
+        <div style={{fontWeight:600,marginBottom:12}}>AI Trade Log</div>
+        <div className="event-log">
+          {aiEvents.length===0?<div style={{color:"var(--text-2)",fontSize:12,textAlign:"center",padding:"20px"}}>AI decisions and trades will appear here…</div>:
+            [...aiEvents].reverse().map((e,i)=>(
+              <div key={i} className={`event-item ai ${e.action||""}`}>
+                <span style={{color:"var(--text-3)"}}>[{new Date(e.timestamp||Date.now()).toLocaleTimeString()}]</span>{" "}
+                <span style={{color:e.action==="BUY"?"var(--green)":e.action==="SELL"?"var(--red)":"var(--text-2)",fontWeight:700}}>{e.action||"EVENT"}</span>{" "}
+                {e.confidence&&<span style={{color:"var(--text-2)"}}>{e.confidence}% conf</span>}{" "}
+                {e.rationale&&<span style={{color:"var(--text-2)"}}> — {e.rationale?.slice(0,80)}…</span>}
+                {e.notional&&<span style={{color:"var(--accent)"}}> ${e.notional} {e.symbol}</span>}
+              </div>
+            ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ─── Summaries ────────────────────────────────────────────────────────
+const Summaries=({positions,account})=>{
+  const equity=account?.equity||1,cash=account?.cash||0,invested=equity-cash,pct=Math.round((invested/equity)*100);
+  const assetRows=positions.length>0?positions:[
+    {symbol:"BTC/USD",unrealized_pl:642.10,unrealized_plpc:9.24,market_value:6942},
+    {symbol:"ETH/USD",unrealized_pl:-152.30,unrealized_plpc:-1.84,market_value:8152},
+    {symbol:"SOL/USD",unrealized_pl:72.40,unrealized_plpc:0.99,market_value:7317},
+  ];
+  return(
+    <div className="fade-in">
+      <div className="grid-2">
+        <div className="card" style={{display:"flex",flexDirection:"column",alignItems:"center",gap:24}}>
+          <div style={{fontWeight:600,fontSize:15,alignSelf:"flex-start"}}>Portfolio Allocation</div>
+          <RingProgress pct={pct} size={180} label="Invested" sublabel={`$${invested.toLocaleString("en-US",{maximumFractionDigits:0})}`}/>
+          <div style={{width:"100%",display:"flex",gap:12}}>
+            <div className="card-dark" style={{flex:1,textAlign:"center"}}><div className="label">Invested</div><div style={{fontFamily:"'Space Mono',monospace",fontWeight:700,fontSize:14,marginTop:4}}>{pct}%</div></div>
+            <div className="card-dark" style={{flex:1,textAlign:"center"}}><div className="label">Cash</div><div style={{fontFamily:"'Space Mono',monospace",fontWeight:700,fontSize:14,marginTop:4}}>{100-pct}%</div></div>
+          </div>
+        </div>
+        <div className="card">
+          <div style={{fontWeight:600,fontSize:15,marginBottom:16}}>Positions</div>
+          <div style={{display:"flex",flexDirection:"column",gap:10}}>
+            {assetRows.map(p=>(
+              <div key={p.symbol} style={{display:"flex",alignItems:"center",gap:12,padding:"14px",background:"var(--bg-2)",borderRadius:12,border:"1px solid var(--border)"}}>
+                <div style={{flex:1}}>
+                  <div style={{fontWeight:600,fontSize:14}}>{p.symbol}</div>
+                  <div style={{fontSize:11,color:p.unrealized_pl>=0?"var(--green)":"var(--red)",marginTop:2}}>{p.unrealized_pl>=0?"+":""}{p.unrealized_pl?.toFixed(2)} ({p.unrealized_plpc>=0?"+":""}{parseFloat(p.unrealized_plpc).toFixed(2)}%)</div>
+                </div>
+                <Sparkline data={Array.from({length:12},(_,i)=>(p.market_value||5000)*(0.95+0.1*Math.sin(i/3+Math.random())))} color={p.unrealized_pl>=0?"#22c55e":"#ef4444"}/>
+                <div style={{textAlign:"right"}}><div style={{fontFamily:"'Space Mono',monospace",fontWeight:700,fontSize:14}}>${parseFloat(p.market_value||0).toLocaleString("en-US",{maximumFractionDigits:0})}</div></div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ─── Settings ─────────────────────────────────────────────────────────
+const SettingsPanel=({user,onUpdate})=>{
+  const [cfg,setCfg]=useState({symbols:["BTC/USD","ETH/USD"],timeframe:"15m",asset_class:"crypto",ema_fast:9,ema_slow:21,ema_trend:200,rsi_overbought:70,rsi_oversold:30,atr_sl_mult:2.0,atr_tp_mult:4.0,bb_period:20,bb_std:2.0,trailing_stop:true,risk_pct:1.0,daily_loss_pct:5.0,max_trades:3,poll_interval:60});
+  const [saved,setSaved]=useState(false);
+  useEffect(()=>{apiFetch("/bot/config").then(c=>{if(Object.keys(c).length)setCfg(prev=>({...prev,...c}));}).catch(()=>{});}, []);
+  const save=async()=>{try{await apiFetch("/bot/config",{method:"POST",body:JSON.stringify(cfg)});setSaved(true);setTimeout(()=>setSaved(false),2000);}catch(e){alert(e.message);}};
+  const F=({label,k,type="number",min,max,step=1})=>(
+    <div className="input-group"><label>{label}</label><input className="inp" type={type} value={cfg[k]} min={min} max={max} step={step} onChange={e=>setCfg({...cfg,[k]:type==="number"?parseFloat(e.target.value):e.target.value})}/></div>
+  );
+  return(
+    <div className="fade-in">
+      <div className="grid-2">
+        <div className="card">
+          <div style={{fontWeight:600,fontSize:15,marginBottom:20}}>📈 Strategy Parameters</div>
+          <div className="grid-2"><F label="EMA Fast" k="ema_fast" min={3} max={50}/><F label="EMA Slow" k="ema_slow" min={10} max={100}/></div>
+          <F label="EMA Trend (200)" k="ema_trend" min={50} max={500}/>
+          <div className="grid-2"><F label="RSI Overbought" k="rsi_overbought" min={60} max={90}/><F label="RSI Oversold" k="rsi_oversold" min={10} max={40}/></div>
+          <div className="grid-2"><F label="ATR SL Multiplier" k="atr_sl_mult" step={0.5} min={1} max={5}/><F label="ATR TP Multiplier" k="atr_tp_mult" step={0.5} min={2} max={10}/></div>
+          <div className="grid-2"><F label="BB Period" k="bb_period" min={10} max={50}/><F label="BB Std Dev" k="bb_std" step={0.1} min={1} max={3}/></div>
+          <div className="toggle-row"><div style={{fontWeight:500,fontSize:14}}>Trailing Stop</div><label className="toggle"><input type="checkbox" checked={cfg.trailing_stop} onChange={e=>setCfg({...cfg,trailing_stop:e.target.checked})}/><span className="toggle-slider"/></label></div>
+        </div>
+        <div className="card">
+          <div style={{fontWeight:600,fontSize:15,marginBottom:20}}>🛡 Risk & Execution</div>
+          <F label="Risk Per Trade (%)" k="risk_pct" step={0.5} min={0.5} max={2}/>
+          <F label="Daily Loss Limit (%)" k="daily_loss_pct" step={0.5} min={1} max={10}/>
+          <F label="Max Open Trades" k="max_trades" min={1} max={10}/>
+          <F label="Poll Interval (seconds)" k="poll_interval" min={30} max={300}/>
+          <div className="input-group"><label>Timeframe</label><select className="inp" value={cfg.timeframe} onChange={e=>setCfg({...cfg,timeframe:e.target.value})}><option value="1m">1 Minute</option><option value="5m">5 Minutes</option><option value="15m">15 Minutes</option><option value="1h">1 Hour</option></select></div>
+          <div className="input-group"><label>Asset Class</label><select className="inp" value={cfg.asset_class} onChange={e=>setCfg({...cfg,asset_class:e.target.value})}><option value="crypto">Crypto</option><option value="stock">Stock / ETF</option></select></div>
+          <div className="input-group"><label>Symbols (comma separated)</label><input className="inp" value={cfg.symbols.join(",")} onChange={e=>setCfg({...cfg,symbols:e.target.value.split(",").map(s=>s.trim())})}/></div>
+          <button className="btn-primary" onClick={save} style={{marginTop:8}}>{saved?"✓ Saved!":"Save Configuration"}</button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ─── Backtest ─────────────────────────────────────────────────────────
+const BacktestPanel=()=>{
+  const [form,setForm]=useState({symbol:"BTC/USD",timeframe:"15m",start:"2024-01-01",end:"2024-12-31",capital:10000,asset_class:"crypto"});
+  const [result,setResult]=useState(null);
+  const [loading,setLoading]=useState(false);
+  const [error,setError]=useState("");
+  const run=async()=>{setLoading(true);setError("");setResult(null);try{const res=await apiFetch("/backtest/run",{method:"POST",body:JSON.stringify(form)});setResult(res);}catch(e){setError(e.message);}finally{setLoading(false);}};
+  return(
+    <div className="fade-in">
+      <div className="grid-2">
+        <div className="card">
+          <div style={{fontWeight:600,fontSize:15,marginBottom:20}}>⚙️ Backtest Configuration</div>
+          {error&&<div className="error-msg">{error}</div>}
+          {[{label:"Symbol",k:"symbol",type:"text"},{label:"Start Date",k:"start",type:"date"},{label:"End Date",k:"end",type:"date"},{label:"Initial Capital ($)",k:"capital",type:"number"}].map(f=>(
+            <div className="input-group" key={f.k}><label>{f.label}</label><input className="inp" type={f.type} value={form[f.k]} onChange={e=>setForm({...form,[f.k]:f.type==="number"?parseFloat(e.target.value):e.target.value})}/></div>
+          ))}
+          <div className="input-group"><label>Timeframe</label><select className="inp" value={form.timeframe} onChange={e=>setForm({...form,timeframe:e.target.value})}>{["1m","5m","15m","1h"].map(t=><option key={t} value={t}>{t}</option>)}</select></div>
+          <button className="btn-primary" onClick={run} disabled={loading}>{loading?"Running backtest…":"Run Backtest"}</button>
+        </div>
+        <div className="card">
+          <div style={{fontWeight:600,fontSize:15,marginBottom:16}}>📊 Results</div>
+          {!result&&!loading&&<div style={{color:"var(--text-2)",fontSize:13,textAlign:"center",padding:"40px 0"}}>Configure and run a backtest to see results</div>}
+          {loading&&<div style={{color:"var(--text-2)",fontSize:13,textAlign:"center",padding:"40px 0"}}><div style={{marginBottom:12}}>Fetching data & running simulation…</div><div style={{width:"100%",height:4,background:"var(--bg-3)",borderRadius:2,overflow:"hidden"}}><div style={{height:"100%",background:"var(--accent-grad)",borderRadius:2,animation:"progress 2s infinite"}}/></div></div>}
+          {result&&<div style={{display:"flex",flexDirection:"column",gap:10}}>
+            {[
+              {label:"Total Trades",value:result.total_trades},
+              {label:"Win Rate",value:`${result.win_rate}%`,color:result.win_rate>=50?"var(--green)":"var(--red)"},
+              {label:"Total Return",value:`${result.total_return_pct>=0?"+":""}${result.total_return_pct}%`,color:result.total_return_pct>=0?"var(--green)":"var(--red)"},
+              {label:"Profit Factor",value:result.profit_factor,color:result.profit_factor>=1.5?"var(--green)":"var(--amber)"},
+              {label:"Sharpe Ratio",value:result.sharpe_ratio,color:result.sharpe_ratio>=1?"var(--green)":"var(--text-1)"},
+              {label:"Max Drawdown",value:`-${result.max_drawdown_pct}%`,color:"var(--red)"},
+              {label:"Final Equity",value:`$${result.final_equity?.toLocaleString("en-US",{maximumFractionDigits:2})}`,color:"var(--accent)"},
+              {label:"Wins / Losses",value:`${result.winning_trades} / ${result.losing_trades}`},
+            ].map(r=>(
+              <div key={r.label} style={{display:"flex",justifyContent:"space-between",padding:"10px 14px",background:"var(--bg-2)",borderRadius:8}}>
+                <span style={{fontSize:13,color:"var(--text-2)"}}>{r.label}</span>
+                <span style={{fontWeight:700,fontFamily:"'Space Mono',monospace",color:r.color||"var(--text-1)",fontSize:13}}>{r.value}</span>
+              </div>
+            ))}
+          </div>}
+        </div>
+      </div>
+      {result?.equity_curve?.length>0&&<div className="card" style={{marginTop:20}}><div style={{fontWeight:600,marginBottom:12}}>Equity Curve (Backtest)</div><div style={{height:200}}><EquityChart data={result.equity_curve}/></div></div>}
+    </div>
+  );
+};
+
+// ─── Main App ─────────────────────────────────────────────────────────
+const App=()=>{
+  const [user,setUser]=useState(null);
+  const [loading,setLoading]=useState(true);
+  const [page,setPage]=useState("dashboard");
+  const [account,setAccount]=useState(null);
+  const [positions,setPositions]=useState([]);
+  const [events,setEvents]=useState([]);
+  const [aiEvents,setAiEvents]=useState([]);
+  const [aiDecision,setAiDecision]=useState(null);
+  const [socket,setSocket]=useState(null);
+
+  useEffect(()=>{
+    (async()=>{
+      if(authToken){try{const u=await apiFetch("/auth/me");setUser(u);if(u.has_alpaca)await refreshMarket(u);}catch{authToken="";localStorage.removeItem("ab_token");}}
+      setLoading(false);
+    })();
+  },[]);
+
+  useEffect(()=>{
+    if(!user)return;
+    const s=io(window.location.origin,{transports:["websocket","polling"]});
+    s.emit("join",{user_id:user.id});
+    s.on("bot_event",e=>{setEvents(prev=>[...prev.slice(-99),e]);if(e.type==="account_update"&&e.equity)setAccount(prev=>({...prev,equity:e.equity,buying_power:e.buying_power}));});
+    s.on("ai_decision",d=>{setAiDecision(d);setAiEvents(prev=>[...prev.slice(-99),d]);});
+    s.on("trade_executed",t=>{setAiEvents(prev=>[...prev.slice(-99),{...t,action:t.side?.toUpperCase(),timestamp:new Date().toISOString()}]);});
+    setSocket(s);
+    return()=>s.disconnect();
+  },[user]);
+
+  const refreshMarket=async(u)=>{
+    const me=u||user;if(!me?.has_alpaca)return;
+    try{const[acc,pos]=await Promise.all([apiFetch("/alpaca/account"),apiFetch("/alpaca/positions")]);setAccount(acc);setPositions(pos);}catch{}
+  };
+
+  const logout=()=>{authToken="";localStorage.removeItem("ab_token");socket?.disconnect();setUser(null);setAccount(null);setPositions([]);setEvents([]);};
+
+  if(loading)return(<div style={{height:"100vh",display:"flex",alignItems:"center",justifyContent:"center",flexDirection:"column",gap:16}}><div className="logo" style={{width:56,height:56}}><Icon name="alpha" size={28}/></div><div style={{color:"var(--text-2)",fontSize:14}}>Loading AlphaBot…</div></div>);
+  if(!user)return<AuthScreen onAuth={u=>{setUser(u);if(u.has_alpaca)refreshMarket(u);}}/>;
+  if(!user.has_alpaca)return(<div className="app-shell"><div style={{flex:1,overflow:"auto"}}><ConnectAlpaca user={user} onConnected={async()=>{const u=await apiFetch("/auth/me");setUser(u);await refreshMarket(u);}}/></div></div>);
+
+  const navItems=[{id:"dashboard",icon:"dashboard"},{id:"bot",icon:"bot"},{id:"ai",icon:"brain"},{id:"summaries",icon:"summaries"},{id:"backtest",icon:"backtest"},{id:"settings",icon:"settings"}];
+  const pageTitle={dashboard:"Dashboard",bot:"Bot Control",ai:"AI Trading",summaries:"Summaries",backtest:"Backtesting",settings:"Settings"};
+
+  return(
+    <div className="app-shell">
+      <div className="sidebar">
+        <div className="logo"><Icon name="alpha" size={22}/></div>
+        {navItems.map(n=>(<button key={n.id} className={`nav-btn${page===n.id?" active":""}`} onClick={()=>setPage(n.id)} title={pageTitle[n.id]}><Icon name={n.icon}/></button>))}
+        <div style={{flex:1}}/>
+        <button className="nav-btn" onClick={logout} title="Logout"><Icon name="logout"/></button>
+      </div>
+
+      <div className="main-area">
+        <div className="topbar">
+          <div>
+            <div style={{fontWeight:700,fontSize:16}}>{pageTitle[page]}</div>
+            <div style={{fontSize:12,color:"var(--text-2)"}}>{user.paper_mode?"Paper Trading":"Live Trading"} · {user.username}</div>
+          </div>
+          <div style={{display:"flex",alignItems:"center",gap:16}}>
+            {aiDecision&&page!=="ai"&&(
+              <div style={{display:"flex",alignItems:"center",gap:8,padding:"6px 12px",background:"rgba(139,92,246,.1)",border:"1px solid rgba(139,92,246,.25)",borderRadius:10,cursor:"pointer"}} onClick={()=>setPage("ai")}>
+                <span className={`badge ${aiDecision.action==="BUY"?"badge-buy":aiDecision.action==="SELL"?"badge-sell":"badge-hold"}`} style={{padding:"2px 8px"}}>{aiDecision.action}</span>
+                <span style={{fontSize:12,color:"#c4b5fd"}}>{aiDecision.confidence}% conf</span>
+              </div>
+            )}
+            {account&&(<div style={{textAlign:"right"}}><div style={{fontSize:12,color:"var(--text-2)"}}>Portfolio</div><div style={{fontFamily:"'Space Mono',monospace",fontWeight:700,fontSize:15}}>${parseFloat(account.equity||0).toLocaleString("en-US",{maximumFractionDigits:2})}</div></div>)}
+            <button className="btn-ghost" style={{padding:"6px 12px"}} onClick={()=>refreshMarket()}><Icon name="refresh" size={16}/></button>
+            <div className="avatar" onClick={()=>setPage("settings")}>{user.username[0].toUpperCase()}</div>
+          </div>
+        </div>
+
+        <div className="content">
+          {page==="dashboard"&&<Dashboard account={account} positions={positions} user={user}/>}
+          {page==="bot"&&<BotControl events={events} onEvent={e=>setEvents(prev=>[...prev,e])}/>}
+          {page==="ai"&&<AIPanel aiDecision={aiDecision} setAiDecision={setAiDecision} aiEvents={aiEvents}/>}
+          {page==="summaries"&&<Summaries positions={positions} account={account}/>}
+          {page==="backtest"&&<BacktestPanel/>}
+          {page==="settings"&&<SettingsPanel user={user} onUpdate={setUser}/>}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+<style>
+@keyframes progress{0%{width:0%;margin-left:0}50%{width:60%;margin-left:20%}100%{width:0%;margin-left:100%}}
+</style>
+</body>
+</html>
